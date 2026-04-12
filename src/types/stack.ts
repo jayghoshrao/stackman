@@ -4,7 +4,8 @@ export interface DockerService {
   currentTag: string;
   latestTag?: string;
   isPinned: boolean;
-  hasUpdate: boolean;
+  hasUpdate?: boolean;
+  state?: string;
 }
 
 export interface DockerStack {
@@ -14,5 +15,5 @@ export interface DockerStack {
   status: 'running' | 'stopped' | 'partial';
   services: DockerService[];
   hasUpdates: boolean;
-  lastChecked: Date;
+  lastChecked: string | Date;
 }

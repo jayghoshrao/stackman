@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { ChevronDown, Folder, RefreshCw } from 'lucide-react';
 import { DockerStack } from '@/types/stack';
 import { StatusBadge } from './StatusBadge';
-import { UpdateButton } from './UpdateButton';
 import { ServiceRow } from './ServiceRow';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { toast } from 'sonner';
+import { useStackCommand } from '@/hooks/useStacks';
 
 interface StackCardProps {
   stack: DockerStack;
@@ -15,25 +15,17 @@ interface StackCardProps {
 
 export function StackCard({ stack }: StackCardProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [isUpdating, setIsUpdating] = useState(false);
-
-  const updatableServices = stack.services.filter(s => s.hasUpdate && !s.isPinned);
-  const hasUpdates = updatableServices.length > 0;
+  const { mutateAsync: runCommand, isPending } = useStackCommand();
 
   const handleUpdateAll = async () => {
-    setIsUpdating(true);
-    // Simulate update
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    setIsUpdating(false);
-    toast.success(`Updated ${stack.name}`, {
-      description: `${updatableServices.length} service(s) updated successfully`,
-    });
-  };
-
-  const handleUpdateService = (serviceName: string) => {
-    toast.success(`Updating ${serviceName}...`, {
-      description: 'This would pull the latest image and recreate the container',
-    });
+    const toastId = toast.loading(`Updating ${stack.name}…`);
+    try {
+      await runCommand({ stackName: stack.name, command: 'update' });
+      toast.success(`${stack.name} updated`, { id: toastId });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      toast.error(`Update failed: ${message}`, { id: toastId });
+    }
   };
 
   return (
@@ -60,28 +52,27 @@ export function StackCard({ stack }: StackCardProps) {
 
             <div className="flex items-center gap-4">
               <StatusBadge status={stack.status} />
-              
+
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground font-mono">
                   {stack.services.length} service{stack.services.length !== 1 ? 's' : ''}
                 </span>
-                
-                {hasUpdates && (
-                  <Button
-                    size="sm"
-                    className="h-8 gap-2 font-mono text-xs"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleUpdateAll();
-                    }}
-                    disabled={isUpdating}
-                  >
-                    <RefreshCw className={cn('h-3.5 w-3.5', isUpdating && 'animate-spin')} />
-                    <span className="font-mono text-xs">
-                      {isUpdating ? 'Updating...' : `Update (${updatableServices.length})`}
-                    </span>
-                  </Button>
-                )}
+
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 gap-2 font-mono text-xs"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleUpdateAll();
+                  }}
+                  disabled={isPending}
+                >
+                  <RefreshCw className={cn('h-3.5 w-3.5', isPending && 'animate-spin')} />
+                  <span className="font-mono text-xs">
+                    {isPending ? 'Updating…' : 'Update'}
+                  </span>
+                </Button>
               </div>
 
               <ChevronDown
@@ -100,7 +91,7 @@ export function StackCard({ stack }: StackCardProps) {
               <ServiceRow
                 key={service.name}
                 service={service}
-                onUpdate={() => handleUpdateService(service.name)}
+                stackName={stack.name}
               />
             ))}
           </div>

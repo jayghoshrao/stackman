@@ -1,13 +1,26 @@
+import { Pin, PinOff } from 'lucide-react';
 import { DockerService } from '@/types/stack';
-import { UpdateButton } from './UpdateButton';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { usePinService } from '@/hooks/useStacks';
+import { toast } from 'sonner';
 
 interface ServiceRowProps {
   service: DockerService;
-  onUpdate?: () => void;
+  stackName: string;
 }
 
-export function ServiceRow({ service, onUpdate }: ServiceRowProps) {
+export function ServiceRow({ service, stackName }: ServiceRowProps) {
+  const { mutateAsync: pinService, isPending } = usePinService();
+
+  const handlePinToggle = async () => {
+    try {
+      await pinService({ stackName, serviceName: service.name, pinned: !service.isPinned });
+    } catch {
+      toast.error('Failed to update pin state');
+    }
+  };
+
   return (
     <div className="flex items-center justify-between py-2 px-3 rounded-md hover:bg-accent/50 transition-colors group">
       <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -18,7 +31,7 @@ export function ServiceRow({ service, onUpdate }: ServiceRowProps) {
           {service.image}
         </span>
       </div>
-      
+
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-1.5">
           <span
@@ -42,12 +55,21 @@ export function ServiceRow({ service, onUpdate }: ServiceRowProps) {
             </>
           )}
         </div>
-        
-        <UpdateButton
-          hasUpdate={service.hasUpdate}
-          isPinned={service.isPinned}
-          onUpdate={onUpdate}
-        />
+
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn('h-7 w-7', service.isPinned && 'text-primary')}
+          onClick={handlePinToggle}
+          disabled={isPending}
+          title={service.isPinned ? 'Unpin service' : 'Pin service'}
+        >
+          {service.isPinned ? (
+            <Pin className="h-3.5 w-3.5" />
+          ) : (
+            <PinOff className="h-3.5 w-3.5 opacity-40 group-hover:opacity-100" />
+          )}
+        </Button>
       </div>
     </div>
   );

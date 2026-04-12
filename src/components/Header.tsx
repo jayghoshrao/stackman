@@ -37,7 +37,7 @@ export function Header({ stackCount, updateCount, onRefresh, isRefreshing }: Hea
               disabled={isRefreshing}
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
-              {isRefreshing ? 'Checking...' : 'Check Updates'}
+              {isRefreshing ? 'Refreshing...' : 'Refresh'}
             </Button>
             <Button
               variant="ghost"

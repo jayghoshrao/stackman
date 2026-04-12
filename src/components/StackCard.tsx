@@ -44,17 +44,17 @@ export function StackCard({ stack }: StackCardProps) {
                 <h3 className="font-mono font-semibold text-foreground truncate">
                   {stack.name}
                 </h3>
-                <p className="text-xs text-muted-foreground font-mono truncate">
+                <p className="hidden sm:block text-xs text-muted-foreground font-mono truncate">
                   {stack.path}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              <StatusBadge status={stack.status} />
+            <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
+              <StatusBadge status={stack.status} textHidden />
 
               <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground font-mono">
+                <span className="hidden sm:inline text-xs text-muted-foreground font-mono">
                   {stack.services.length} service{stack.services.length !== 1 ? 's' : ''}
                 </span>
 
@@ -69,7 +69,7 @@ export function StackCard({ stack }: StackCardProps) {
                   disabled={isPending}
                 >
                   <RefreshCw className={cn('h-3.5 w-3.5', isPending && 'animate-spin')} />
-                  <span className="font-mono text-xs">
+                  <span className="hidden sm:inline font-mono text-xs">
                     {isPending ? 'Updating…' : 'Update'}
                   </span>
                 </Button>

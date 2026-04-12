@@ -99,6 +99,3 @@ npx shadcn-ui@latest add <component-name>
 
 Refer to components.json for shadcn configuration.
 
-### Development Mode Features
-
-In development mode (`npm run dev`), the Lovable component tagger plugin is enabled for enhanced debugging.

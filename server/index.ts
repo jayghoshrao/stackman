@@ -11,6 +11,9 @@ const PORT = process.env.PORT || 3001;
 app.use(cors());
 app.use(express.json());
 
+// Health check
+app.get('/health', (_req, res) => res.sendStatus(200));
+
 // API routes
 app.use('/api/stacks', stacksRouter);
 

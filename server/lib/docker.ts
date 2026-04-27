@@ -1,4 +1,4 @@
-import { execSync, exec } from 'child_process';
+import { exec } from 'child_process';
 import path from 'path';
 import fs from 'fs';
 import { promisify } from 'util';
@@ -68,7 +68,7 @@ function parseComposePs(output: string): Array<{ Service: string; Image: string;
 
 function deriveStatus(services: Array<{ State: string }>): 'running' | 'stopped' | 'partial' {
   if (services.length === 0) return 'stopped';
-  const runningCount = services.filter(s => s.State === 'running').length;
+  const runningCount = services.filter(s => s.State?.toLowerCase() === 'running').length;
   if (runningCount === 0) return 'stopped';
   if (runningCount === services.length) return 'running';
   return 'partial';
@@ -88,15 +88,16 @@ export async function getStackInfo(stackDir: string): Promise<StackInfo> {
   let status: 'running' | 'stopped' | 'partial' = 'stopped';
 
   try {
-    const { stdout } = await execAsync('docker compose ps --format json', {
+    const { stdout, stderr } = await execAsync('docker compose ps --all --format json', {
       cwd: stackDir,
       timeout: 15000,
     });
+    if (stderr) console.error(`[${name}] docker compose ps stderr:`, stderr);
     const raw = parseComposePs(stdout);
     services = raw.map(s => {
       const { image, tag } = parseImageTag(s.Image || '');
       return {
-        name: s.Service || 'unknown',
+        name: s.Service || s.Name || 'unknown',
         image,
         currentTag: tag,
         state: s.State || 'unknown',
@@ -104,7 +105,7 @@ export async function getStackInfo(stackDir: string): Promise<StackInfo> {
     });
     status = deriveStatus(raw);
   } catch (err) {
-    // Stack may not be running or compose file has issues
+    console.error(`[${name}] Failed to run docker compose ps:`, err);
   }
 
   return {

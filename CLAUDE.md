@@ -99,3 +99,7 @@ npx shadcn-ui@latest add <component-name>
 
 Refer to components.json for shadcn configuration.
 
+## Task management
+use ˋvjaˋ cli tool for task management. The project name is 'stackman'.
+
+List tasks ˋvja ls -o stackman` 

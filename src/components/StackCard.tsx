@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ChevronDown, Folder, RefreshCw } from 'lucide-react';
+import { ChevronDown, Folder, Play, Square, RotateCcw, ArrowDownToLine } from 'lucide-react';
 import { DockerStack } from '@/types/stack';
 import { StatusBadge } from './StatusBadge';
 import { ServiceRow } from './ServiceRow';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
 import { useStackCommand } from '@/hooks/useStacks';
 
@@ -15,16 +16,20 @@ interface StackCardProps {
 
 export function StackCard({ stack }: StackCardProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const { mutateAsync: runCommand, isPending } = useStackCommand();
+  const [pendingCommand, setPendingCommand] = useState<string | null>(null);
+  const { mutateAsync: runCommand } = useStackCommand();
 
-  const handleUpdateAll = async () => {
-    const toastId = toast.loading(`Updating ${stack.name}…`);
+  const handleCommand = async (command: string, label: string) => {
+    setPendingCommand(command);
+    const toastId = toast.loading(`${label} ${stack.name}…`);
     try {
-      await runCommand({ stackName: stack.name, command: 'update' });
-      toast.success(`${stack.name} updated`, { id: toastId });
+      await runCommand({ stackName: stack.name, command });
+      toast.success(`${stack.name}: ${label.toLowerCase()} done`, { id: toastId });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Unknown error';
-      toast.error(`Update failed: ${message}`, { id: toastId });
+      toast.error(`${label} failed: ${message}`, { id: toastId });
+    } finally {
+      setPendingCommand(null);
     }
   };
 
@@ -58,21 +63,67 @@ export function StackCard({ stack }: StackCardProps) {
                   {stack.services.length} service{stack.services.length !== 1 ? 's' : ''}
                 </span>
 
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-8 gap-2 font-mono text-xs"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleUpdateAll();
-                  }}
-                  disabled={isPending}
-                >
-                  <RefreshCw className={cn('h-3.5 w-3.5', isPending && 'animate-spin')} />
-                  <span className="hidden sm:inline font-mono text-xs">
-                    {isPending ? 'Updating…' : 'Update'}
-                  </span>
-                </Button>
+                <div className="flex items-center gap-1">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        className="h-8 w-8"
+                        onClick={(e) => { e.stopPropagation(); handleCommand('up', 'Starting'); }}
+                        disabled={pendingCommand !== null}
+                      >
+                        <Play className={cn('h-3.5 w-3.5', pendingCommand === 'up' && 'animate-pulse')} />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="font-mono text-xs">Up</TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        className="h-8 w-8"
+                        onClick={(e) => { e.stopPropagation(); handleCommand('down', 'Stopping'); }}
+                        disabled={pendingCommand !== null}
+                      >
+                        <Square className={cn('h-3.5 w-3.5', pendingCommand === 'down' && 'animate-pulse')} />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="font-mono text-xs">Down</TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        className="h-8 w-8"
+                        onClick={(e) => { e.stopPropagation(); handleCommand('restart', 'Restarting'); }}
+                        disabled={pendingCommand !== null}
+                      >
+                        <RotateCcw className={cn('h-3.5 w-3.5', pendingCommand === 'restart' && 'animate-spin')} />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="font-mono text-xs">Restart</TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        className="h-8 w-8"
+                        onClick={(e) => { e.stopPropagation(); handleCommand('update', 'Updating'); }}
+                        disabled={pendingCommand !== null}
+                      >
+                        <ArrowDownToLine className={cn('h-3.5 w-3.5', pendingCommand === 'update' && 'animate-bounce')} />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="font-mono text-xs">Update</TooltipContent>
+                  </Tooltip>
+                </div>
               </div>
 
               <ChevronDown

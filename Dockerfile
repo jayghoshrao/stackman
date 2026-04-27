@@ -40,6 +40,12 @@ COPY --from=builder /app/server ./server
 
 RUN npm ci --omit=dev && chown -R app:app /app
 
+# Add app user to docker group so it can access the mounted socket.
+# DOCKER_GID must match the host's docker group GID (check with: getent group docker).
+ARG DOCKER_GID=966
+RUN addgroup --gid ${DOCKER_GID} docker 2>/dev/null || true \
+    && adduser app docker
+
 USER app
 
 EXPOSE 3001

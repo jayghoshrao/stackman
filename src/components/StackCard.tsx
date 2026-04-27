@@ -10,6 +10,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { toast } from 'sonner';
 import { useStackCommand } from '@/hooks/useStacks';
 
+function githubOwner(repoUrl: string): string {
+  // https://github.com/owner/repo -> owner
+  return repoUrl.split('/')[3] ?? '';
+}
+
 interface StackCardProps {
   stack: DockerStack;
 }
@@ -17,6 +22,7 @@ interface StackCardProps {
 export function StackCard({ stack }: StackCardProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [pendingCommand, setPendingCommand] = useState<string | null>(null);
+  const [iconError, setIconError] = useState(false);
   const { mutateAsync: runCommand } = useStackCommand();
 
   const handleCommand = async (command: string, label: string) => {
@@ -44,7 +50,24 @@ export function StackCard({ stack }: StackCardProps) {
         <CollapsibleTrigger asChild>
           <div className="flex items-center justify-between p-4 cursor-pointer hover:bg-accent/30 transition-colors rounded-lg">
             <div className="flex items-center gap-4 min-w-0 flex-1">
-              <Folder className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+              {stack.repoUrl && !iconError ? (
+                <a
+                  href={`${stack.repoUrl}/releases`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex-shrink-0"
+                >
+                  <img
+                    src={`https://github.com/${githubOwner(stack.repoUrl)}.png?size=40`}
+                    alt={stack.name}
+                    className="h-5 w-5 rounded-sm object-cover"
+                    onError={() => setIconError(true)}
+                  />
+                </a>
+              ) : (
+                <Folder className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+              )}
               <div className="min-w-0">
                 <h3 className="font-mono font-semibold text-foreground truncate">
                   {stack.name}

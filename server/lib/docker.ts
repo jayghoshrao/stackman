@@ -12,6 +12,7 @@ export interface ServiceInfo {
   image: string;
   currentTag: string;
   state: string;
+  repoUrl?: string;
 }
 
 export interface StackInfo {
@@ -22,6 +23,7 @@ export interface StackInfo {
   services: ServiceInfo[];
   hasUpdates: boolean;
   lastChecked: string;
+  repoUrl?: string;
 }
 
 function findStackDirs(): string[] {
@@ -82,6 +84,36 @@ function parseImageTag(image: string): { image: string; tag: string } {
   return { image: img, tag };
 }
 
+async function resolveGithubRepo(image: string, tag: string): Promise<string | null> {
+  // Stage 1: docker inspect for org.opencontainers.image.source label (authoritative)
+  try {
+    const imageRef = `${image}:${tag}`;
+    const { stdout } = await execAsync(
+      `docker inspect --format '{{index .Config.Labels "org.opencontainers.image.source"}}' "${imageRef}"`,
+      { timeout: 5000 }
+    );
+    const url = stdout.trim();
+    if (url && url.startsWith('https://github.com/')) {
+      return url.replace(/\.git$/, '');
+    }
+  } catch {
+    // image not inspectable or label absent; fall through
+  }
+
+  // Stage 2: parse known registry patterns as fallback
+  const ghcrMatch = image.match(/^ghcr\.io\/([^/]+)\/([^/:]+)/);
+  if (ghcrMatch) {
+    return `https://github.com/${ghcrMatch[1]}/${ghcrMatch[2]}`;
+  }
+
+  const lscrMatch = image.match(/^lscr\.io\/linuxserver\/([^/:]+)/);
+  if (lscrMatch) {
+    return `https://github.com/linuxserver/docker-${lscrMatch[1]}`;
+  }
+
+  return null;
+}
+
 export async function getStackInfo(stackDir: string): Promise<StackInfo> {
   const name = path.basename(stackDir);
   let services: ServiceInfo[] = [];
@@ -94,19 +126,26 @@ export async function getStackInfo(stackDir: string): Promise<StackInfo> {
     });
     if (stderr) console.error(`[${name}] docker compose ps stderr:`, stderr);
     const raw = parseComposePs(stdout);
-    services = raw.map(s => {
+    const parsed = raw.map(s => {
       const { image, tag } = parseImageTag(s.Image || '');
-      return {
-        name: s.Service || s.Name || 'unknown',
-        image,
-        currentTag: tag,
-        state: s.State || 'unknown',
-      };
+      return { raw: s, image, tag };
     });
+    const repoUrls = await Promise.all(
+      parsed.map(({ image, tag }) => resolveGithubRepo(image, tag))
+    );
+    services = parsed.map(({ raw: s, image, tag }, i) => ({
+      name: s.Service || s.Name || 'unknown',
+      image,
+      currentTag: tag,
+      state: s.State || 'unknown',
+      ...(repoUrls[i] ? { repoUrl: repoUrls[i]! } : {}),
+    }));
     status = deriveStatus(raw);
   } catch (err) {
     console.error(`[${name}] Failed to run docker compose ps:`, err);
   }
+
+  const stackRepoUrl = services.find(s => s.repoUrl)?.repoUrl;
 
   return {
     id: name,
@@ -116,6 +155,7 @@ export async function getStackInfo(stackDir: string): Promise<StackInfo> {
     services,
     hasUpdates: false,
     lastChecked: new Date().toISOString(),
+    ...(stackRepoUrl ? { repoUrl: stackRepoUrl } : {}),
   };
 }
 

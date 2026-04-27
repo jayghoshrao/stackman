@@ -8,6 +8,7 @@ export const mockStacks: DockerStack[] = [
     status: 'running',
     lastChecked: new Date(),
     hasUpdates: true,
+    repoUrl: 'https://github.com/linuxserver/docker-plex',
     services: [
       { name: 'plex', image: 'linuxserver/plex', currentTag: 'latest', latestTag: 'latest', isPinned: false, hasUpdate: true },
       { name: 'sonarr', image: 'linuxserver/sonarr', currentTag: 'latest', latestTag: 'latest', isPinned: false, hasUpdate: true },
@@ -21,6 +22,7 @@ export const mockStacks: DockerStack[] = [
     status: 'running',
     lastChecked: new Date(),
     hasUpdates: false,
+    repoUrl: 'https://github.com/prometheus/prometheus',
     services: [
       { name: 'prometheus', image: 'prom/prometheus', currentTag: 'v2.45.0', isPinned: true, hasUpdate: false },
       { name: 'grafana', image: 'grafana/grafana', currentTag: '10.0.0', isPinned: true, hasUpdate: false },
@@ -34,6 +36,7 @@ export const mockStacks: DockerStack[] = [
     status: 'running',
     lastChecked: new Date(),
     hasUpdates: true,
+    repoUrl: 'https://github.com/traefik/traefik',
     services: [
       { name: 'traefik', image: 'traefik', currentTag: 'latest', latestTag: 'v3.0', isPinned: false, hasUpdate: true },
     ],
@@ -45,6 +48,7 @@ export const mockStacks: DockerStack[] = [
     status: 'partial',
     lastChecked: new Date(),
     hasUpdates: false,
+    repoUrl: 'https://github.com/home-assistant/core',
     services: [
       { name: 'homeassistant', image: 'homeassistant/home-assistant', currentTag: '2024.1.0', isPinned: true, hasUpdate: false },
       { name: 'mosquitto', image: 'eclipse-mosquitto', currentTag: '2.0.18', isPinned: true, hasUpdate: false },
@@ -70,6 +74,7 @@ export const mockStacks: DockerStack[] = [
     status: 'running',
     lastChecked: new Date(),
     hasUpdates: true,
+    repoUrl: 'https://github.com/linuxserver/docker-prowlarr',
     services: [
       { name: 'prowlarr', image: 'linuxserver/prowlarr', currentTag: 'latest', latestTag: 'latest', isPinned: false, hasUpdate: true },
       { name: 'bazarr', image: 'linuxserver/bazarr', currentTag: 'latest', latestTag: 'latest', isPinned: false, hasUpdate: false },

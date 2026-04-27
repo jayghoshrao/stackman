@@ -6,6 +6,7 @@ export interface DockerService {
   isPinned: boolean;
   hasUpdate?: boolean;
   state?: string;
+  repoUrl?: string;
 }
 
 export interface DockerStack {
@@ -16,4 +17,5 @@ export interface DockerStack {
   services: DockerService[];
   hasUpdates: boolean;
   lastChecked: string | Date;
+  repoUrl?: string;
 }

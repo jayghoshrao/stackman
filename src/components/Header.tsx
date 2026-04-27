@@ -20,7 +20,7 @@ export function Header({ stackCount, updateCount, onRefresh, isRefreshing }: Hea
             </div>
             <div>
               <h1 className="font-mono font-bold text-xl text-foreground">
-                dock<span className="text-primary">stack</span>
+                stack<span className="text-primary">man</span>
               </h1>
               <p className="text-xs text-muted-foreground font-mono">
                 {stackCount} stacks • {updateCount} updates available

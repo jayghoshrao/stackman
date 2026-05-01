@@ -137,7 +137,7 @@ export function StackCard({ stack }: StackCardProps) {
                       <Button
                         size="icon"
                         variant="outline"
-                        className="h-8 w-8"
+                        className={cn('h-8 w-8', stack.hasUpdates && 'border-green-500/50 bg-green-500/20')}
                         onClick={(e) => { e.stopPropagation(); handleCommand('update', 'Updating'); }}
                         disabled={pendingCommand !== null}
                       >

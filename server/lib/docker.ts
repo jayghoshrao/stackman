@@ -2,6 +2,7 @@ import { exec } from 'child_process';
 import path from 'path';
 import fs from 'fs';
 import { promisify } from 'util';
+import { checkForUpdate } from './updates.js';
 
 const execAsync = promisify(exec);
 
@@ -130,14 +131,16 @@ export async function getStackInfo(stackDir: string): Promise<StackInfo> {
       const { image, tag } = parseImageTag(s.Image || '');
       return { raw: s, image, tag };
     });
-    const repoUrls = await Promise.all(
-      parsed.map(({ image, tag }) => resolveGithubRepo(image, tag))
-    );
+    const [repoUrls, updateFlags] = await Promise.all([
+      Promise.all(parsed.map(({ image, tag }) => resolveGithubRepo(image, tag))),
+      Promise.all(parsed.map(({ image, tag }) => checkForUpdate(image, tag))),
+    ]);
     services = parsed.map(({ raw: s, image, tag }, i) => ({
       name: s.Service || s.Name || 'unknown',
       image,
       currentTag: tag,
       state: s.State || 'unknown',
+      hasUpdate: updateFlags[i],
       ...(repoUrls[i] ? { repoUrl: repoUrls[i]! } : {}),
     }));
     status = deriveStatus(raw);
@@ -145,7 +148,18 @@ export async function getStackInfo(stackDir: string): Promise<StackInfo> {
     console.error(`[${name}] Failed to run docker compose ps:`, err);
   }
 
-  const stackRepoUrl = services.find(s => s.repoUrl)?.repoUrl;
+  // Manual override: stackman.json in the stack directory takes precedence
+  let stackRepoUrl = services.find(s => s.repoUrl)?.repoUrl;
+  try {
+    const overridePath = path.join(stackDir, 'stackman.json');
+    const raw = fs.readFileSync(overridePath, 'utf8');
+    const override = JSON.parse(raw);
+    if (typeof override.repoUrl === 'string') {
+      stackRepoUrl = override.repoUrl;
+    }
+  } catch {
+    // no override file; ignore
+  }
 
   return {
     id: name,
@@ -156,6 +170,7 @@ export async function getStackInfo(stackDir: string): Promise<StackInfo> {
     hasUpdates: false,
     lastChecked: new Date().toISOString(),
     ...(stackRepoUrl ? { repoUrl: stackRepoUrl } : {}),
+    hasUpdates: services.some(s => s.hasUpdate === true),
   };
 }
 

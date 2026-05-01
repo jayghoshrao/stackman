@@ -23,8 +23,6 @@ router.get('/', async (_req: Request, res: Response) => {
       services: stack.services.map(service => ({
         ...service,
         isPinned: !!(allPins[stack.name]?.[service.name]),
-        hasUpdate: false,
-        latestTag: undefined,
       })),
     }));
     res.json(result);
@@ -48,8 +46,6 @@ router.get('/:name/status', async (req: Request, res: Response) => {
       services: stackInfo.services.map(service => ({
         ...service,
         isPinned: !!(stackPins[service.name]),
-        hasUpdate: false,
-        latestTag: undefined,
       })),
     };
     res.json(result);

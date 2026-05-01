@@ -167,10 +167,9 @@ export async function getStackInfo(stackDir: string): Promise<StackInfo> {
     path: stackDir,
     status,
     services,
-    hasUpdates: false,
+    hasUpdates: services.some(s => s.hasUpdate === true),
     lastChecked: new Date().toISOString(),
     ...(stackRepoUrl ? { repoUrl: stackRepoUrl } : {}),
-    hasUpdates: services.some(s => s.hasUpdate === true),
   };
 }
 

@@ -10,7 +10,7 @@ WORKDIR /app
 
 COPY package*.json ./
 RUN npm ci
-RUN npm audit --audit-level=high
+RUN npm audit --omit=dev --audit-level=high
 
 COPY . .
 RUN npm run build
@@ -41,10 +41,8 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/package*.json ./
-COPY --from=builder /app/server ./server
 
-RUN npm ci --omit=dev && chown -R app:app /app
+RUN chown -R app:app /app
 
 # Add app user to docker group so it can access the mounted socket.
 # DOCKER_GID must match the host's docker group GID (check with: getent group docker).
@@ -62,4 +60,4 @@ ENV PORT=3001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD curl -f http://localhost:3001/health || exit 1
 
-CMD ["node_modules/.bin/tsx", "server/index.ts"]
+CMD ["node", "dist/server.cjs"]

@@ -9,7 +9,7 @@
     "dev:server": "tsx server/index.ts",
     "build": "vite build && npm run build:server",
     "build:dev": "vite build --mode development",
-    "build:server": "esbuild server/index.ts --bundle --platform=node --format=cjs --outfile=dist/server.cjs",
+    "build:server": "esbuild server/index.ts --bundle --platform=node --format=cjs --external:express --external:cors --outfile=dist/server.cjs",
     "start": "NODE_ENV=production node dist/server.cjs",
     "lint": "eslint .",
     "preview": "vite preview"

@@ -41,8 +41,9 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/package*.json ./
 
-RUN chown -R app:app /app
+RUN npm ci --omit=dev && chown -R app:app /app
 
 # Add app user to docker group so it can access the mounted socket.
 # DOCKER_GID must match the host's docker group GID (check with: getent group docker).

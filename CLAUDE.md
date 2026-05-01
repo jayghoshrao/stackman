@@ -9,60 +9,83 @@ Stackman is a Docker stack management dashboard built with React, TypeScript, Vi
 ## Development Commands
 
 ```bash
-# Install dependencies
-npm i
+# Install dependencies (no local npm — run inside a container if needed)
+docker run --rm -v $(pwd):/app -w /app node:22-bookworm-slim npm install
 
-# Start development server (runs on http://[::]:8080)
+# Start dev servers: Express on :3001, Vite on :8080
 npm run dev
 
-# Build for production
+# Build for production (frontend + server bundle)
 npm run build
 
-# Build in development mode
+# Frontend only
 npm run build:dev
+
+# Server bundle only (esbuild → dist/server.cjs)
+npm run build:server
+
+# Run production build locally
+npm run start   # NODE_ENV=production node dist/server.cjs
 
 # Lint the codebase
 npm run lint
 
-# Preview production build
+# Preview production frontend build (no server)
 npm run preview
 ```
+
+There is no local npm on this machine — use `docker run ... node:22-bookworm-slim npm ...` for any npm operations, or build the Docker image and test inside it.
 
 ## Architecture
 
 ### Tech Stack
-- **Frontend Framework**: React 18 with TypeScript
-- **Build Tool**: Vite with SWC plugin for fast compilation
-- **UI Components**: shadcn-ui (Radix UI primitives) with Tailwind CSS
-- **Routing**: React Router v6
-- **State Management**: React Query (@tanstack/react-query)
-- **Notifications**: Sonner for toast notifications
-- **Icons**: Lucide React
+
+**Frontend** (build-time only, all in `devDependencies`):
+- React 18 with TypeScript, built by Vite + SWC
+- shadcn-ui (Radix UI primitives) with Tailwind CSS
+- React Router v6, React Query, Sonner, Lucide React
+
+**Server** (runtime):
+- Express 5 + cors — the only two `dependencies`
+- Bundled at build time by esbuild into `dist/server.cjs`
+- Runtime container has zero `node_modules`
+
+**Build tooling** (devDependencies): Vite, esbuild, TypeScript, ESLint, tsx (for `npm run dev`)
 
 ### Project Structure
 
 ```
-src/
-├── components/          # React components
-│   ├── ui/             # shadcn-ui components (auto-generated, avoid manual edits)
-│   ├── Header.tsx      # Main header with refresh button
-│   ├── StackCard.tsx   # Collapsible card for each stack
-│   ├── StackList.tsx   # List container that sorts stacks
-│   ├── ServiceRow.tsx  # Individual service display
-│   ├── StatusBadge.tsx # Stack status indicator
-│   └── UpdateButton.tsx # Update action button
-├── pages/              # Route pages
-│   ├── Index.tsx       # Main dashboard page
-│   └── NotFound.tsx    # 404 page
-├── types/              # TypeScript type definitions
-│   └── stack.ts        # DockerStack and DockerService interfaces
-├── data/               # Mock/static data
-│   └── mockStacks.ts   # Sample Docker stacks for development
-├── hooks/              # Custom React hooks
-├── lib/                # Utility functions
-│   └── utils.ts        # cn() helper for classNames
-├── App.tsx             # Root component with providers and routing
-└── main.tsx            # Application entry point
+src/                        # React frontend
+├── components/
+│   ├── ui/                # shadcn-ui components (auto-generated, avoid edits)
+│   ├── Header.tsx
+│   ├── StackCard.tsx
+│   ├── StackList.tsx
+│   ├── ServiceRow.tsx
+│   ├── StatusBadge.tsx
+│   └── UpdateButton.tsx
+├── pages/
+│   ├── Index.tsx          # Main dashboard
+│   └── NotFound.tsx
+├── types/stack.ts         # DockerStack / DockerService interfaces
+├── hooks/
+├── lib/utils.ts           # cn() classname helper
+├── App.tsx
+└── main.tsx
+
+server/                     # Express API server
+├── index.ts               # Entry point; serves API + static frontend
+├── routes/stacks.ts       # Stack CRUD and command endpoints
+├── lib/
+│   ├── docker.ts          # Stack discovery, compose ps, GitHub URL resolution
+│   ├── updates.ts         # Registry digest comparison for update detection
+│   └── pins.ts            # Pinned service state (~/.config/stackman/pins.json)
+└── tsconfig.json
+
+dist/                       # Build output (git-ignored)
+├── assets/                # Frontend JS/CSS
+├── index.html
+└── server.cjs             # Bundled server — what the container runs
 ```
 
 ### Key Architectural Patterns
@@ -75,7 +98,7 @@ src/
 
 **Collapsible UI**: StackCard uses Radix UI's Collapsible component to show/hide service details. Services are only visible when the card is expanded.
 
-**Update Flow**: Currently uses mock updates with setTimeout. Update buttons exist at both stack level (update all unpinned services) and service level. Pinned services cannot be updated.
+**Update Detection**: `server/lib/updates.ts` checks for updates by comparing the local image digest (`docker inspect`) against the remote registry manifest digest via the registry HTTP API. Currently only detects updates for `:latest`-tagged images. Results are cached for 5 minutes. Update buttons exist at both stack level (all unpinned services) and service level. Pinned services are excluded.
 
 **Path Aliases**: `@/` is aliased to `src/` directory (configured in vite.config.ts and tsconfig).
 
@@ -88,6 +111,18 @@ All custom routes must be added in src/App.tsx ABOVE the catch-all `"*"` route:
 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
 <Route path="*" element={<NotFound />} />
 ```
+
+### Build vs runtime split
+
+All frontend packages (React, Radix UI, Tailwind, etc.) are `devDependencies`. Only `express` and `cors` are in `dependencies`. The server is bundled by esbuild into `dist/server.cjs` — the runtime Docker container copies only `dist/` and runs `node dist/server.cjs` with no npm install step.
+
+`.npmrc` sets `ignore-scripts=true` globally. If a package breaks because it needs a postinstall script, allowlist it there with a comment.
+
+The Dockerfile pins the base image by digest. To update Node.js, get the new digest with:
+```bash
+docker inspect node:22-bookworm-slim --format '{{index .RepoDigests 0}}'
+```
+Then update both `FROM` lines in the Dockerfile.
 
 ### Working with shadcn-ui Components
 

@@ -1,16 +1,22 @@
+# Update the digest intentionally when you want a Node.js upgrade. Get the current digest with:
+# ```bash
+# docker inspect node:22-bookworm-slim --format '{{index .RepoDigests 0}}'
+# ```
+
 # Stage 1 — builder
-FROM node:22-bookworm-slim AS builder
+FROM node:22-bookworm-slim@sha256:d415caac2f1f77b98caaf9415c5f807e14bc8d7bdea62561ea2fef4fbd08a73c AS builder
 
 WORKDIR /app
 
 COPY package*.json ./
 RUN npm ci
+RUN npm audit --audit-level=high
 
 COPY . .
 RUN npm run build
 
 # Stage 2 — runtime
-FROM node:22-bookworm-slim AS runtime
+FROM node:22-bookworm-slim@sha256:d415caac2f1f77b98caaf9415c5f807e14bc8d7bdea62561ea2fef4fbd08a73c AS runtime
 
 WORKDIR /app
 
